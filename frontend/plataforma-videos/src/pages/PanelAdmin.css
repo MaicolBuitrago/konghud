@@ -1,0 +1,90 @@
+.admin-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+.admin-page h2 {
+  margin-bottom: 20px;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  margin-bottom: 30px;
+  background-color: var(--menu-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.admin-form input[type="text"],
+.admin-form textarea {
+  padding: 12px 14px;
+  background-color: var(--input-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+}
+
+.admin-form input[type="file"] {
+  color: var(--secondary-text);
+}
+
+.admin-form button {
+  padding: 12px;
+  background-color: var(--text-color);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.admin-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-mensaje {
+  font-size: 14px;
+  color: var(--secondary-text);
+}
+
+.admin-lista {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background-color: var(--menu-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.admin-item span {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+
+.admin-item button {
+  padding: 8px 14px;
+  background-color: transparent;
+  color: #ff5c5c;
+  border: 1px solid #ff5c5c;
+  border-radius: 8px;
+  cursor: pointer;
+}

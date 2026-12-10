@@ -1,0 +1,31 @@
+.player-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+.player-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #000;
+  border-radius: 12px;
+}
+
+.player-page h2 {
+  margin-top: 18px;
+}
+
+.player-meta {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  color: var(--secondary-text);
+}
+
+.player-desc {
+  line-height: 1.5;
+}
+
+.player-msg {
+  padding: 30px;
+  color: var(--secondary-text);
+}

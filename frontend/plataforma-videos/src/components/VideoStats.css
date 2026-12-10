@@ -1,0 +1,18 @@
+.video-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--secondary-text);
+}
+
+.video-stats .stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.video-stats .stat-estrella {
+  color: #f5b301;
+}
