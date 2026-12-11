@@ -36,6 +36,18 @@ export function buscarVideos({ q, seccion } = {}) {
   return query;
 }
 
+// Edita los datos de una publicación (la sección y el archivo no se cambian)
+export const actualizarVideo = (id, { titulo, descripcion, categoriaId, palabrasClave }) =>
+  supabase
+    .from("videos")
+    .update({
+      titulo,
+      descripcion,
+      categoria_id: categoriaId || null,
+      palabras_clave: palabrasClave,
+    })
+    .eq("id", id);
+
 export const actualizarPalabrasClave = (id, palabras) =>
   supabase.from("videos").update({ palabras_clave: palabras }).eq("id", id);
 

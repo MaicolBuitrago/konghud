@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import ChipsInput from "./ChipsInput";
+
+function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
+  const [titulo, setTitulo] = useState(video.titulo);
+  const [descripcion, setDescripcion] = useState(video.descripcion || "");
+  const [categoriaId, setCategoriaId] = useState(video.categoria_id ? String(video.categoria_id) : "");
+  const [palabras, setPalabras] = useState(video.palabras_clave || []);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const cerrar = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [onClose]);
+
+  const opciones = categorias.filter((c) => c.seccion === video.seccion);
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (!titulo.trim()) return setError("El título no puede estar vacío");
+    setError("");
+    setGuardando(true);
+    const res = await onGuardar({
+      titulo: titulo.trim(),
+      descripcion: descripcion.trim(),
+      categoriaId,
+      palabrasClave: palabras,
+    });
+    setGuardando(false);
+    if (res?.error) setError(res.error.message);
+  };
+
+  return (
+    <div className="modal-fondo" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal" onSubmit={guardar}>
+        <div className="modal-cabecera">
+          <div>
+            <h3>Editar publicación</h3>
+            <small>{nombreSeccion}</small>
+          </div>
+          <button type="button" className="icono-btn" onClick={onClose} title="Cerrar">
+            <X size={18} />
+          </button>
+        </div>
+
+        <label className="campo">
+          <span>Título</span>
+          <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} required />
+        </label>
+
+        <label className="campo">
+          <span>Descripción</span>
+          <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={4} />
+        </label>
+
+        <label className="campo">
+          <span>Etiqueta (categoría)</span>
+          <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
+            <option value="">Sin categoría</option>
+            {opciones.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="campo">
+          <span>Palabras clave</span>
+          <ChipsInput value={palabras} onChange={setPalabras} />
+        </div>
+
+        {error && <p className="panel-error">{error}</p>}
+
+        <div className="modal-acciones">
+          <button type="button" className="btn-secundario" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn-primario" disabled={guardando}>
+            {guardando ? "Guardando..." : "Guardar cambios"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default EditarModal;
