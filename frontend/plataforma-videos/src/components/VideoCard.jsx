@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
-import { Star, Eye } from "lucide-react";
+import { Heart, Eye } from "lucide-react";
+import { useIdioma } from "../context/IdiomaContext";
+import Traducir from "./Traducir";
 
 const formatearVisitas = (n = 0) =>
   n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "")} mil` : String(n);
 
-function VideoCard({ video: v, rating }) {
+function VideoCard({ video: v, likes = 0 }) {
+  const { t, tc } = useIdioma();
   return (
     <article className="video-card">
       <Link to={`/video/${v.id}`} className="video-card-enlace">
@@ -18,28 +21,32 @@ function VideoCard({ video: v, rating }) {
             </>
           )}
         </div>
-        <h3>{v.titulo}</h3>
-        <p>{v.descripcion}</p>
+        <h3>
+          <Traducir texto={v.titulo} />
+        </h3>
+        <p>
+          <Traducir texto={v.descripcion} />
+        </p>
       </Link>
 
       {v.categorias && (
         <Link
           to={`/?seccion=${v.seccion}&categoria=${v.categorias.slug}`}
           className="video-etiqueta"
-          title={`Ver más de ${v.categorias.nombre}`}
+          title={t("card.verMas", { nombre: tc(v.categorias) })}
         >
-          {v.categorias.nombre}
+          {tc(v.categorias)}
         </Link>
       )}
 
       <div className="video-stats">
         <span className="stat">
-          <Star size={13} className="stat-estrella" fill="currentColor" />
-          {rating ? `${rating.promedio} (${rating.total})` : "Sin votos"}
+          <Heart size={13} className="stat-corazon" fill="currentColor" />
+          {likes}
         </span>
         <span className="stat">
           <Eye size={13} />
-          {formatearVisitas(v.visitas)} {v.visitas === 1 ? "visita" : "visitas"}
+          {t("visitas", { n: v.visitas ?? 0, num: formatearVisitas(v.visitas) })}
         </span>
       </div>
     </article>

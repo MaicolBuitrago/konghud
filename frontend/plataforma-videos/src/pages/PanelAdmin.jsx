@@ -12,17 +12,17 @@ import {
 import DropZone from "../components/DropZone";
 import ChipsInput from "../components/ChipsInput";
 import EditarModal from "../components/EditarModal";
+import { useIdioma } from "../context/IdiomaContext";
 import "./PanelAdmin.css";
 
 const MAX_MB = 50;
 
 const SECCIONES = [
-  { clave: "videos", nombre: "Videos", icono: Film, acepta: "video/*", ayuda: "Solo videos" },
-  { clave: "capturas", nombre: "Capturas", icono: ImageIcon, acepta: "image/*", ayuda: "Solo imágenes" },
-  { clave: "logros", nombre: "Logros del clan", icono: Trophy, acepta: "image/*,video/*", ayuda: "Imágenes o videos" },
+  { clave: "videos", nombre: "Videos", icono: Film, acepta: "video/*", ayuda: "panel.soloVideos" },
+  { clave: "capturas", nombre: "Capturas", icono: ImageIcon, acepta: "image/*", ayuda: "panel.soloImagenes" },
+  { clave: "logros", nombre: "Logros del clan", icono: Trophy, acepta: "image/*,video/*", ayuda: "panel.imagenesOVideos" },
 ];
 
-const nombreSeccion = (clave) => SECCIONES.find((s) => s.clave === clave)?.nombre || clave;
 
 function archivoValido(seccion, archivo) {
   const esVideo = archivo.type.startsWith("video/");
@@ -33,7 +33,9 @@ function archivoValido(seccion, archivo) {
 }
 
 function PanelAdmin() {
-  const { perfil } = useAuth();
+  const { perfil, esAdmin } = useAuth();
+  const { t, tc } = useIdioma();
+  const nombreSeccion = (clave) => t(`seccion.${clave}`);
 
   // Datos
   const [items, setItems] = useState([]);
@@ -58,11 +60,12 @@ function PanelAdmin() {
 
   const seccionActual = SECCIONES.find((s) => s.clave === seccion);
 
+  // El admin ve todo; un creador solo ve (y gestiona) lo que él mismo subió
   const cargar = useCallback(async () => {
-    const { data } = await listarVideos();
+    const { data } = await listarVideos(esAdmin ? {} : { usuarioId: perfil?.id });
     setItems(data || []);
     setCargando(false);
-  }, []);
+  }, [esAdmin, perfil?.id]);
 
   useEffect(() => {
     cargar();
@@ -81,16 +84,16 @@ function PanelAdmin() {
     setCategoriaId("");
     if (archivo && !archivoValido(clave, archivo)) {
       setArchivo(null);
-      setAviso({ tipo: "error", texto: "Ese archivo no corresponde a la sección elegida" });
+      setAviso({ tipo: "error", texto: t("panel.archivoNoCorresponde") });
     }
   };
 
   const elegirArchivo = (f) => {
     if (!f) return setArchivo(null);
     if (!archivoValido(seccion, f))
-      return setAviso({ tipo: "error", texto: `En ${nombreSeccion(seccion)}: ${seccionActual.ayuda.toLowerCase()}` });
+      return setAviso({ tipo: "error", texto: t("panel.enSeccion", { seccion: nombreSeccion(seccion), ayuda: t(seccionActual.ayuda).toLowerCase() }) });
     if (f.size > MAX_MB * 1024 * 1024)
-      return setAviso({ tipo: "error", texto: `El archivo supera los ${MAX_MB} MB` });
+      return setAviso({ tipo: "error", texto: t("panel.superaMb", { mb: MAX_MB }) });
     setArchivo(f);
     // Si no hay título, sugiere uno a partir del nombre del archivo
     if (!titulo) setTitulo(f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
@@ -98,8 +101,8 @@ function PanelAdmin() {
 
   const publicar = async (e) => {
     e.preventDefault();
-    if (!archivo) return setAviso({ tipo: "error", texto: "Selecciona un archivo" });
-    if (!titulo.trim()) return setAviso({ tipo: "error", texto: "Escribe un título" });
+    if (!archivo) return setAviso({ tipo: "error", texto: t("panel.selecciona") });
+    if (!titulo.trim()) return setAviso({ tipo: "error", texto: t("panel.escribeTitulo") });
 
     setPublicando(true);
     const { error } = await subirVideo({
@@ -120,15 +123,15 @@ function PanelAdmin() {
     setDescripcion("");
     setCategoriaId("");
     setPalabras([]);
-    setAviso({ tipo: "ok", texto: "Publicado correctamente" });
+    setAviso({ tipo: "ok", texto: t("panel.publicadoOk") });
     cargar();
   };
 
   const borrar = async (v) => {
-    if (!window.confirm(`¿Eliminar "${v.titulo}"? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(t("panel.confirmarEliminar", { titulo: v.titulo }))) return;
     const { error } = await eliminarVideo(v);
     if (error) return setAviso({ tipo: "error", texto: error.message });
-    setAviso({ tipo: "ok", texto: "Eliminado" });
+    setAviso({ tipo: "ok", texto: t("panel.eliminado") });
     cargar();
   };
 
@@ -136,7 +139,7 @@ function PanelAdmin() {
     const { error } = await actualizarVideo(editando.id, datos);
     if (error) return { error };
     setEditando(null);
-    setAviso({ tipo: "ok", texto: "Cambios guardados" });
+    setAviso({ tipo: "ok", texto: t("panel.guardado") });
     cargar();
     return {};
   };
@@ -162,8 +165,8 @@ function PanelAdmin() {
   return (
     <div className="panel-page">
       <header className="panel-header">
-        <h2>Panel administrativo</h2>
-        <p>Publica contenido nuevo y gestiona lo que ya está en la plataforma.</p>
+        <h2>{t(esAdmin ? "panel.titulo" : "panel.tituloCreador")}</h2>
+        <p>{t(esAdmin ? "panel.subtitulo" : "panel.subtituloCreador")}</p>
       </header>
 
       {aviso && <div className={`panel-aviso ${aviso.tipo}`}>{aviso.texto}</div>}
@@ -171,7 +174,7 @@ function PanelAdmin() {
       <div className="panel-grid">
         {/* ---------- IZQUIERDA: publicar ---------- */}
         <form className="panel-card panel-publicar" onSubmit={publicar}>
-          <h3>Publicar contenido</h3>
+          <h3>{t("panel.publicar")}</h3>
 
           <div className="segmentado">
             {SECCIONES.map((s) => {
@@ -184,7 +187,7 @@ function PanelAdmin() {
                   onClick={() => cambiarSeccion(s.clave)}
                 >
                   <Icono size={16} />
-                  {s.nombre}
+                  {nombreSeccion(s.clave)}
                 </button>
               );
             })}
@@ -193,64 +196,64 @@ function PanelAdmin() {
           <DropZone
             archivo={archivo}
             acepta={seccionActual.acepta}
-            ayuda={seccionActual.ayuda}
+            ayuda={t(seccionActual.ayuda)}
             maxMb={MAX_MB}
             onSelect={elegirArchivo}
           />
 
           <label className="campo">
-            <span>Título</span>
+            <span>{t("panel.campoTitulo")}</span>
             <input
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              placeholder="Ponle un buen título"
+              placeholder={t("panel.tituloPh")}
               maxLength={120}
             />
           </label>
 
           <label className="campo">
-            <span>Descripción</span>
+            <span>{t("panel.desc")}</span>
             <textarea
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
-              placeholder="Cuenta de qué trata (opcional)"
+              placeholder={t("panel.descPh")}
               rows={3}
             />
           </label>
 
           <label className="campo">
-            <span>Etiqueta (categoría)</span>
+            <span>{t("panel.etiqueta")}</span>
             <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
-              <option value="">Sin categoría</option>
+              <option value="">{t("panel.sinCategoria")}</option>
               {categoriasDeSeccion.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nombre}
+                  {tc(c)}
                 </option>
               ))}
             </select>
           </label>
 
           <div className="campo">
-            <span>Palabras clave</span>
+            <span>{t("panel.palabras")}</span>
             <ChipsInput value={palabras} onChange={setPalabras} />
-            <small>Ayudan a que lo encuentren en el buscador. Enter o coma para agregar.</small>
+            <small>{t("panel.palabrasAyuda")}</small>
           </div>
 
           <button type="submit" className="btn-primario" disabled={publicando}>
-            {publicando ? "Subiendo, espera..." : "Publicar"}
+            {publicando ? t("panel.subiendo") : t("panel.btnPublicar")}
           </button>
         </form>
 
         {/* ---------- DERECHA: lista ---------- */}
         <section className="panel-card panel-lista">
           <div className="lista-cabecera">
-            <h3>Publicaciones ({items.length})</h3>
+            <h3>{t("panel.publicaciones", { n: items.length })}</h3>
             <div className="lista-buscador">
               <Search size={15} />
               <input
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Filtrar por título o palabra clave"
+                placeholder={t("panel.filtrar")}
               />
             </div>
           </div>
@@ -260,7 +263,7 @@ function PanelAdmin() {
               className={!filtroSeccion ? "pildora activa" : "pildora"}
               onClick={() => setFiltroSeccion("")}
             >
-              Todo ({items.length})
+              {t("panel.todoN", { n: items.length })}
             </button>
             {SECCIONES.map((s) => (
               <button
@@ -268,14 +271,14 @@ function PanelAdmin() {
                 className={filtroSeccion === s.clave ? "pildora activa" : "pildora"}
                 onClick={() => setFiltroSeccion(filtroSeccion === s.clave ? "" : s.clave)}
               >
-                {s.nombre} ({conteo[s.clave] || 0})
+                {nombreSeccion(s.clave)} ({conteo[s.clave] || 0})
               </button>
             ))}
           </div>
 
-          {cargando && <p className="lista-vacia">Cargando...</p>}
+          {cargando && <p className="lista-vacia">{t("cargando")}</p>}
           {!cargando && visibles.length === 0 && (
-            <p className="lista-vacia">No hay publicaciones para mostrar.</p>
+            <p className="lista-vacia">{t("panel.vacia")}</p>
           )}
 
           <div className="lista-items">
@@ -293,7 +296,7 @@ function PanelAdmin() {
                   <h4 title={v.titulo}>{v.titulo}</h4>
                   <div className="item-meta">
                     <span className="insignia">{nombreSeccion(v.seccion)}</span>
-                    {v.categorias && <span className="insignia etiqueta">{v.categorias.nombre}</span>}
+                    {v.categorias && <span className="insignia etiqueta">{tc(v.categorias)}</span>}
                     <span className="item-visitas">
                       <Eye size={12} /> {v.visitas ?? 0}
                     </span>
@@ -303,19 +306,19 @@ function PanelAdmin() {
                     {v.palabras_clave?.length > 0 ? (
                       v.palabras_clave.map((p) => <span key={p}>#{p}</span>)
                     ) : (
-                      <em>Sin palabras clave</em>
+                      <em>{t("panel.sinPalabras")}</em>
                     )}
                   </div>
                 </div>
 
                 <div className="item-acciones">
-                  <Link to={`/video/${v.id}`} className="icono-btn" title="Ver">
+                  <Link to={`/video/${v.id}`} className="icono-btn" title={t("panel.ver")}>
                     <ExternalLink size={16} />
                   </Link>
-                  <button className="icono-btn" title="Editar" onClick={() => setEditando(v)}>
+                  <button className="icono-btn" title={t("panel.editar")} onClick={() => setEditando(v)}>
                     <Pencil size={16} />
                   </button>
-                  <button className="icono-btn peligro" title="Eliminar" onClick={() => borrar(v)}>
+                  <button className="icono-btn peligro" title={t("panel.eliminar")} onClick={() => borrar(v)}>
                     <Trash2 size={16} />
                   </button>
                 </div>

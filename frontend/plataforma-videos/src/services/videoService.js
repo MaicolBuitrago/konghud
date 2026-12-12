@@ -9,8 +9,8 @@ export function listarCategorias(seccion) {
   return q;
 }
 
-// Filtros opcionales: { seccion, categoria } (categoria = slug)
-export function listarVideos({ seccion, categoria } = {}) {
+// Filtros opcionales: { seccion, categoria (slug), usuarioId }
+export function listarVideos({ seccion, categoria, usuarioId } = {}) {
   const relacion = categoria ? "categorias!inner(nombre, slug)" : "categorias(nombre, slug)";
   let q = supabase
     .from("videos")
@@ -19,6 +19,7 @@ export function listarVideos({ seccion, categoria } = {}) {
 
   if (seccion) q = q.eq("seccion", seccion);
   if (categoria) q = q.eq("categorias.slug", categoria);
+  if (usuarioId) q = q.eq("usuario_id", usuarioId); // solo los videos de ese usuario
   return q;
 }
 
@@ -57,6 +58,39 @@ export const obtenerVideo = (id) =>
     .select("*, categorias(nombre, slug)")
     .eq("id", id)
     .single();
+
+// Otros de la misma sección: primero los de la misma categoría y, si faltan, se completa con el resto
+export async function listarRelacionados(video, limite = 6) {
+  const columnas = "*, categorias(nombre, slug)";
+  let lista = [];
+
+  if (video.categoria_id) {
+    const { data } = await supabase
+      .from("videos")
+      .select(columnas)
+      .eq("seccion", video.seccion)
+      .eq("categoria_id", video.categoria_id)
+      .neq("id", video.id)
+      .order("fecha_publicacion", { ascending: false })
+      .limit(limite);
+    lista = data || [];
+  }
+
+  if (lista.length < limite) {
+    const { data } = await supabase
+      .from("videos")
+      .select(columnas)
+      .eq("seccion", video.seccion)
+      .neq("id", video.id)
+      .order("fecha_publicacion", { ascending: false })
+      .limit(limite * 2);
+    const ya = new Set(lista.map((v) => v.id));
+    const extra = (data || []).filter((v) => !ya.has(v.id));
+    lista = [...lista, ...extra].slice(0, limite);
+  }
+
+  return lista;
+}
 
 export const incrementarVisitas = (videoId) =>
   supabase.rpc("incrementar_visitas", { p_video_id: videoId });

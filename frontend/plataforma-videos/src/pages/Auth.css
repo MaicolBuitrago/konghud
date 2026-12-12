@@ -20,6 +20,7 @@
 
 .auth-card h2 {
   margin-bottom: 6px;
+  text-align: center;
 }
 
 .auth-card input {
@@ -66,4 +67,51 @@
 .auth-link a {
   color: var(--text-color);
   font-weight: bold;
+}
+
+.auth-forgot {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+
+.auth-forgot:hover {
+  color: var(--text-color);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-color);
+}
+
+.auth-card button.auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background-color: transparent;
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  font-weight: 600;
+}
+
+.auth-card button.auth-google:hover {
+  background-color: var(--input-bg);
+}
+
+.auth-ok {
+  color: #4cc38a;
+  font-size: 14px;
 }

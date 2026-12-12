@@ -29,3 +29,30 @@
   padding: 30px;
   color: var(--secondary-text);
 }
+
+.acciones-video {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.compartir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+
+.compartir a.btn-megusta {
+  text-decoration: none;
+}
+
+.relacionados {
+  margin-top: 36px;
+}
+
+.relacionados h3 {
+  margin-bottom: 16px;
+}

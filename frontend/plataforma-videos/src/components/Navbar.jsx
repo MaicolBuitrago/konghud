@@ -2,24 +2,29 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Play,
+  Film,
   Search,
   LogIn,
   LogOut,
+  LayoutDashboard,
   Settings,
   Sun,
-  Moon
+  Moon,
+  Globe
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import { cerrarSesion } from "../services/authService";
 import Notificaciones from "./Notificaciones";
+import { useIdioma } from "../context/IdiomaContext";
 import "./Navbar.css";
 import "./Buscador.css";
 
 function Navbar({ tema, cambiarTema }) {
 
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const { sesion, perfil, esAdmin } = useAuth();
+  const { sesion, perfil, puedePublicar } = useAuth();
+  const { idioma, setIdioma, t } = useIdioma();
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const location = useLocation();
@@ -55,27 +60,33 @@ function Navbar({ tema, cambiarTema }) {
       <form className="navbar-search" onSubmit={buscar}>
         <input
           type="text"
-          placeholder="Buscar videos, capturas, logros..."
+          placeholder={t("nav.buscar")}
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
-        <button type="submit" title="Buscar">
+        <button type="submit" title={t("nav.buscarTitulo")}>
           <Search size={20} />
         </button>
       </form>
 
       <div className="navbar-actions">
 
+        <Link to="/shorts" className="login-button" title={t("nav.shorts")}>
+          <Film size={18} />
+          <span className="btn-texto">{t("nav.shorts")}</span>
+        </Link>
+
         {sesion ? (
           <>
             <span className="user-name">{perfil?.nombre}</span>
             <button className="login-button" onClick={salir}>
               <LogOut size={18} />
-              Salir
+              <span className="btn-texto">{t("nav.salir")}</span>
             </button>
-            {esAdmin && (
-            <Link to="/admin" className="login-button">
-              Panel
+            {puedePublicar && (
+            <Link to="/admin" className="login-button" title={t("nav.panel")}>
+              <LayoutDashboard size={18} />
+              <span className="btn-texto">{t("nav.panel")}</span>
             </Link>
           )}
           </>
@@ -85,7 +96,7 @@ function Navbar({ tema, cambiarTema }) {
             onClick={() => navigate("/login")}
           >
             <LogIn size={18} />
-            Iniciar sesión
+            {t("auth.iniciarSesion")}
           </button>
         )}
 
@@ -96,7 +107,7 @@ function Navbar({ tema, cambiarTema }) {
           <button
             className="settings-button"
             onClick={() => setMenuAbierto(!menuAbierto)}
-            title="Ajustes"
+            title={t("nav.ajustes")}
           >
             <Settings size={21} />
           </button>
@@ -105,9 +116,9 @@ function Navbar({ tema, cambiarTema }) {
 
             <div className="settings-menu">
 
-              <h3>Ajustes</h3>
+              <h3>{t("nav.ajustes")}</h3>
 
-              <p>Apariencia</p>
+              <p>{t("nav.apariencia")}</p>
 
               <button
                 className={`theme-option ${tema === "dark" ? "selected" : ""}`}
@@ -117,7 +128,7 @@ function Navbar({ tema, cambiarTema }) {
                 }}
               >
                 <Moon size={18} />
-                Modo oscuro
+                {t("nav.oscuro")}
                 {tema === "dark" && <span>✓</span>}
               </button>
 
@@ -129,8 +140,34 @@ function Navbar({ tema, cambiarTema }) {
                 }}
               >
                 <Sun size={18} />
-                Modo claro
+                {t("nav.claro")}
                 {tema === "light" && <span>✓</span>}
+              </button>
+
+              <p style={{ marginTop: 14 }}>{t("nav.idioma")}</p>
+
+              <button
+                className={`theme-option ${idioma === "es" ? "selected" : ""}`}
+                onClick={() => {
+                  setIdioma("es");
+                  setMenuAbierto(false);
+                }}
+              >
+                <Globe size={18} />
+                Español
+                {idioma === "es" && <span>✓</span>}
+              </button>
+
+              <button
+                className={`theme-option ${idioma === "en" ? "selected" : ""}`}
+                onClick={() => {
+                  setIdioma("en");
+                  setMenuAbierto(false);
+                }}
+              >
+                <Globe size={18} />
+                English
+                {idioma === "en" && <span>✓</span>}
               </button>
 
             </div>

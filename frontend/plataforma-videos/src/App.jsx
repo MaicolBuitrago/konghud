@@ -5,9 +5,14 @@ import VideoList from "./components/VideoList";
 import RutaAdmin from "./components/RutaAdmin";
 import Login from "./pages/Login";
 import Registro from "./pages/Registro";
+import OlvidePassword from "./pages/OlvidePassword";
+import RestablecerPassword from "./pages/RestablecerPassword";
 import Reproductor from "./pages/Reproductor";
 import Buscar from "./pages/Buscar";
+import Shorts from "./pages/Shorts";
 import PanelAdmin from "./pages/PanelAdmin";
+import { IdiomaProvider } from "./context/IdiomaContext";
+import "./responsive.css";
 
 function App() {
   const [tema, setTema] = useState(
@@ -20,6 +25,7 @@ function App() {
   }, [tema]);
 
   return (
+    <IdiomaProvider>
     <div className="app">
       <Navbar tema={tema} cambiarTema={setTema} />
 
@@ -27,8 +33,11 @@ function App() {
         <Route path="/" element={<VideoList />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
+        <Route path="/olvide-password" element={<OlvidePassword />} />
+        <Route path="/restablecer-password" element={<RestablecerPassword />} />
         <Route path="/video/:id" element={<Reproductor />} />
         <Route path="/buscar" element={<Buscar />} />
+        <Route path="/shorts" element={<Shorts />} />
         <Route
           path="/admin"
           element={
@@ -39,6 +48,7 @@ function App() {
         />
       </Routes>
     </div>
+    </IdiomaProvider>
   );
 }
 

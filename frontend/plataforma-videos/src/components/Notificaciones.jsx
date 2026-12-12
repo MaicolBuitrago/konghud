@@ -8,11 +8,13 @@ import {
   marcarTodasLeidas,
   suscribirNotificaciones,
 } from "../services/notificacionService";
+import { useIdioma } from "../context/IdiomaContext";
 import "./Notificaciones.css";
 
 function Notificaciones() {
   const { sesion } = useAuth();
   const navigate = useNavigate();
+  const { t, locale } = useIdioma();
   const [lista, setLista] = useState([]);
   const [abierto, setAbierto] = useState(false);
 
@@ -27,6 +29,12 @@ function Notificaciones() {
   }, [userId]);
 
   if (!userId) return null;
+
+  // El texto se guarda en español; si tiene el formato de comentario, se muestra en el idioma actual
+  const textoNotif = (n) => {
+    const m = n.mensaje.match(/^(.*) comentó en "(.*)"$/s);
+    return m ? t("notif.comento", { autor: m[1], titulo: m[2] }) : n.mensaje;
+  };
 
   const noLeidas = lista.filter((n) => !n.leida).length;
 
@@ -46,7 +54,7 @@ function Notificaciones() {
 
   return (
     <div className="notif-container">
-      <button className="settings-button" onClick={() => setAbierto(!abierto)} title="Notificaciones">
+      <button className="settings-button" onClick={() => setAbierto(!abierto)} title={t("notif.titulo")}>
         <Bell size={21} />
         {noLeidas > 0 && <span className="notif-badge">{noLeidas}</span>}
       </button>
@@ -54,11 +62,11 @@ function Notificaciones() {
       {abierto && (
         <div className="notif-menu">
           <div className="notif-cabecera">
-            <h3>Notificaciones</h3>
-            {noLeidas > 0 && <button onClick={leerTodas}>Marcar todas</button>}
+            <h3>{t("notif.titulo")}</h3>
+            {noLeidas > 0 && <button onClick={leerTodas}>{t("notif.marcar")}</button>}
           </div>
 
-          {lista.length === 0 && <p className="notif-vacio">No tienes notificaciones.</p>}
+          {lista.length === 0 && <p className="notif-vacio">{t("notif.vacio")}</p>}
 
           {lista.map((n) => (
             <button
@@ -66,8 +74,8 @@ function Notificaciones() {
               className={n.leida ? "notif-item" : "notif-item nueva"}
               onClick={() => abrir(n)}
             >
-              <span>{n.mensaje}</span>
-              <small>{new Date(n.fecha).toLocaleString()}</small>
+              <span>{textoNotif(n)}</span>
+              <small>{new Date(n.fecha).toLocaleString(locale)}</small>
             </button>
           ))}
         </div>

@@ -1,21 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buscarVideos } from "../services/videoService";
-import { listarPromedios } from "../services/calificacionService";
+import { listarConteos, conteosAMapa } from "../services/meGustaService";
 import { SECCIONES } from "../config/secciones";
 import VideoCard from "../components/VideoCard";
+import { useIdioma } from "../context/IdiomaContext";
 import "../components/VideoList.css";
 import "../components/VideoStats.css";
 import "../components/Secciones.css";
 import "../components/Buscador.css";
 
 function Buscar() {
+  const { t } = useIdioma();
   const [params] = useSearchParams();
   const q = (params.get("q") || "").trim();
   const seccion = params.get("seccion") || "";
 
   const [resultados, setResultados] = useState([]);
-  const [promedios, setPromedios] = useState({});
+  const [likes, setLikes] = useState({});
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,13 +26,11 @@ function Buscar() {
 
     setCargando(true);
     setError("");
-    Promise.all([buscarVideos({ q, seccion }), listarPromedios()]).then(
-      ([res, proms]) => {
+    Promise.all([buscarVideos({ q, seccion }), listarConteos()]).then(
+      ([res, conteos]) => {
         if (res.error) setError(res.error.message);
         setResultados(res.data || []);
-        const mapa = {};
-        (proms.data || []).forEach((p) => (mapa[p.video_id] = p));
-        setPromedios(mapa);
+        setLikes(conteosAMapa(conteos.data));
         setCargando(false);
       }
     );
@@ -44,15 +44,15 @@ function Buscar() {
 
   return (
     <section className="video-container">
-      <h2 className="busqueda-titulo">{q ? `Resultados para "${q}"` : "Buscar"}</h2>
+      <h2 className="busqueda-titulo">{q ? t("buscar.resultadosPara", { q }) : t("buscar.titulo")}</h2>
 
-      {!q && <p className="video-vacio">Escribe algo en el buscador de arriba.</p>}
+      {!q && <p className="video-vacio">{t("buscar.escribe")}</p>}
 
       {q && (
         <>
           <div className="categorias-chips">
             <Link to="/" className="chip">
-              Todo
+              {t("buscar.todo")}
             </Link>
             {SECCIONES.map((s) => (
               <Link
@@ -60,29 +60,29 @@ function Buscar() {
                 to={enlace(seccion === s.clave ? "" : s.clave)}
                 className={seccion === s.clave ? "chip activo" : "chip"}
               >
-                {s.nombre}
+                {t(`seccion.${s.clave}`)}
               </Link>
             ))}
           </div>
 
-          {cargando && <p className="video-vacio">Buscando...</p>}
+          {cargando && <p className="video-vacio">{t("buscar.buscando")}</p>}
           {error && <p className="video-vacio">{error}</p>}
 
           {!cargando && !error && (
             <p className="busqueda-info">
-              {resultados.length} {resultados.length === 1 ? "resultado" : "resultados"}
+              {t("buscar.resultados", { n: resultados.length })}
             </p>
           )}
 
           {!cargando && !error && resultados.length === 0 && (
             <p className="video-vacio">
-              No encontramos nada. Prueba con otras palabras o con una palabra clave distinta.
+              {t("buscar.nada")}
             </p>
           )}
 
           <div className="video-grid">
             {resultados.map((v) => (
-              <VideoCard key={v.id} video={v} rating={promedios[v.id]} />
+              <VideoCard key={v.id} video={v} likes={likes[v.id] ?? 0} />
             ))}
           </div>
         </>

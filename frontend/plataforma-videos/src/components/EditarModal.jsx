@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import ChipsInput from "./ChipsInput";
+import { useIdioma } from "../context/IdiomaContext";
 
 function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
+  const { t, tc } = useIdioma();
   const [titulo, setTitulo] = useState(video.titulo);
   const [descripcion, setDescripcion] = useState(video.descripcion || "");
   const [categoriaId, setCategoriaId] = useState(video.categoria_id ? String(video.categoria_id) : "");
@@ -20,7 +22,7 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
 
   const guardar = async (e) => {
     e.preventDefault();
-    if (!titulo.trim()) return setError("El título no puede estar vacío");
+    if (!titulo.trim()) return setError(t("modal.tituloVacio"));
     setError("");
     setGuardando(true);
     const res = await onGuardar({
@@ -38,38 +40,38 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
       <form className="modal" onSubmit={guardar}>
         <div className="modal-cabecera">
           <div>
-            <h3>Editar publicación</h3>
+            <h3>{t("modal.titulo")}</h3>
             <small>{nombreSeccion}</small>
           </div>
-          <button type="button" className="icono-btn" onClick={onClose} title="Cerrar">
+          <button type="button" className="icono-btn" onClick={onClose} title={t("modal.cerrar")}>
             <X size={18} />
           </button>
         </div>
 
         <label className="campo">
-          <span>Título</span>
+          <span>{t("panel.campoTitulo")}</span>
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} required />
         </label>
 
         <label className="campo">
-          <span>Descripción</span>
+          <span>{t("panel.desc")}</span>
           <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={4} />
         </label>
 
         <label className="campo">
-          <span>Etiqueta (categoría)</span>
+          <span>{t("panel.etiqueta")}</span>
           <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
-            <option value="">Sin categoría</option>
+            <option value="">{t("panel.sinCategoria")}</option>
             {opciones.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.nombre}
+                {tc(c)}
               </option>
             ))}
           </select>
         </label>
 
         <div className="campo">
-          <span>Palabras clave</span>
+          <span>{t("panel.palabras")}</span>
           <ChipsInput value={palabras} onChange={setPalabras} />
         </div>
 
@@ -77,10 +79,10 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
 
         <div className="modal-acciones">
           <button type="button" className="btn-secundario" onClick={onClose}>
-            Cancelar
+            {t("modal.cancelar")}
           </button>
           <button type="submit" className="btn-primario" disabled={guardando}>
-            {guardando ? "Guardando..." : "Guardar cambios"}
+            {guardando ? t("modal.guardando") : t("modal.guardar")}
           </button>
         </div>
       </form>

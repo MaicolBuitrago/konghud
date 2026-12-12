@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registrar } from "../services/authService";
+import { registrar, iniciarConGoogle } from "../services/authService";
+import { useIdioma } from "../context/IdiomaContext";
+import GoogleIcon from "../components/GoogleIcon";
 import "./Auth.css";
 
 function Registro() {
@@ -10,6 +12,7 @@ function Registro() {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
+  const { t } = useIdioma();
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -26,28 +29,34 @@ function Registro() {
     navigate("/");
   };
 
+  const entrarConGoogle = async () => {
+    setError("");
+    const { error } = await iniciarConGoogle();
+    if (error) setError(t("errorGoogle"));
+  };
+
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={enviar}>
-        <h2>Crear cuenta</h2>
+        <h2>{t("Crear cuenta")}</h2>
 
         <input
           type="text"
-          placeholder="Nombre"
+          placeholder={t("nombre")}
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           required
         />
         <input
           type="email"
-          placeholder="Correo"
+          placeholder={t("correo")}
           value={correo}
           onChange={(e) => setCorreo(e.target.value)}
           required
         />
         <input
           type="password"
-          placeholder="Contraseña (mínimo 6 caracteres)"
+          placeholder={t("contraseña(6 caracteres min)")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           minLength={6}
@@ -57,11 +66,19 @@ function Registro() {
         {error && <p className="auth-error">{error}</p>}
 
         <button type="submit" disabled={cargando}>
-          {cargando ? "Creando..." : "Registrarme"}
+          {cargando ? t("creando") : t("registrarme")}
+        </button>
+
+        <div className="auth-divider">{t("o")}</div>
+
+        <button type="button" className="auth-google" onClick={entrarConGoogle}>
+          <GoogleIcon />
+          {t("Google")}
         </button>
 
         <p className="auth-link">
-          ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+          {t("Tengo cuenta ")}
+          <Link to="/login">{t("Iniciar sesion")}</Link>
         </p>
       </form>
     </div>

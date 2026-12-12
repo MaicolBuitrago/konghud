@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import Estrellas from "./Estrellas";
+import { useIdioma } from "../context/IdiomaContext";
 import {
   obtenerPromedio,
   obtenerMiCalificacion,
@@ -9,6 +10,7 @@ import {
 
 function Calificacion({ videoId }) {
   const { sesion } = useAuth();
+  const { t } = useIdioma();
   const [resumen, setResumen] = useState({ promedio: 0, total: 0 });
   const [mia, setMia] = useState(0);
   const [error, setError] = useState("");
@@ -43,9 +45,9 @@ function Calificacion({ videoId }) {
       <Estrellas valor={mia} onElegir={sesion ? elegir : undefined} />
       <span className="calificacion-info">
         {resumen.total > 0
-          ? `${resumen.promedio} (${resumen.total} ${resumen.total === 1 ? "voto" : "votos"})`
-          : "Sin calificaciones"}
-        {!sesion && " · Inicia sesión para calificar"}
+          ? t("cal.votos", { n: Number(resumen.total), promedio: resumen.promedio })
+          : t("cal.sinCalificaciones")}
+        {!sesion && t("cal.iniciaParaCalificar")}
       </span>
       {error && <span className="comentarios-error">{error}</span>}
     </div>

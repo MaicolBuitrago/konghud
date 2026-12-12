@@ -8,6 +8,8 @@ import {
   eliminarComentario,
   suscribirComentarios,
 } from "../services/comentarioService";
+import { useIdioma } from "../context/IdiomaContext";
+import Traducir from "./Traducir";
 import "./Comentarios.css";
 
 const COLORES = ["#e5484d", "#f76b15", "#f5b301", "#30a46c", "#0091ff", "#8e4ec6", "#d6409f"];
@@ -20,16 +22,16 @@ const colorDe = (nombre = "") => {
 
 const inicial = (nombre) => (nombre?.trim()[0] || "U").toUpperCase();
 
-function hace(fecha) {
+function hace(fecha, t, locale) {
   const seg = Math.floor((Date.now() - new Date(fecha)) / 1000);
-  if (seg < 60) return "hace un momento";
+  if (seg < 60) return t("tiempo.ahora");
   const min = Math.floor(seg / 60);
-  if (min < 60) return `hace ${min} min`;
+  if (min < 60) return t("tiempo.min", { n: min });
   const h = Math.floor(min / 60);
-  if (h < 24) return `hace ${h} h`;
+  if (h < 24) return t("tiempo.h", { n: h });
   const d = Math.floor(h / 24);
-  if (d < 30) return `hace ${d} ${d === 1 ? "día" : "días"}`;
-  return new Date(fecha).toLocaleDateString();
+  if (d < 30) return t("tiempo.dia", { n: d });
+  return new Date(fecha).toLocaleDateString(locale);
 }
 
 function Avatar({ nombre }) {
@@ -42,6 +44,7 @@ function Avatar({ nombre }) {
 
 function Comentarios({ videoId }) {
   const { sesion, perfil, esAdmin } = useAuth();
+  const { t, locale } = useIdioma();
   const [comentarios, setComentarios] = useState([]);
   const [texto, setTexto] = useState("");
   const [enfocado, setEnfocado] = useState(false);
@@ -84,7 +87,7 @@ function Comentarios({ videoId }) {
   };
 
   const borrar = async (id) => {
-    if (!window.confirm("¿Eliminar este comentario?")) return;
+    if (!window.confirm(t("com.confirmarBorrar"))) return;
     const { error } = await eliminarComentario(id);
     if (error) return setError(error.message);
     cargar();
@@ -96,7 +99,7 @@ function Comentarios({ videoId }) {
   return (
     <section className="comentarios">
       <h3 className="comentarios-titulo">
-        {total} {total === 1 ? "comentario" : "comentarios"}
+        {t("com.titulo", { n: total })}
       </h3>
 
       {sesion ? (
@@ -104,7 +107,7 @@ function Comentarios({ videoId }) {
           <Avatar nombre={perfil?.nombre} />
           <div className="comentario-campo">
             <textarea
-              placeholder="Añade un comentario..."
+              placeholder={t("com.placeholder")}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onFocus={() => setEnfocado(true)}
@@ -118,14 +121,14 @@ function Comentarios({ videoId }) {
               <div className="comentario-acciones">
                 <span className="comentario-contador">{texto.length}/1000</span>
                 <button type="button" className="btn-cancelar" onClick={cancelar}>
-                  Cancelar
+                  {t("com.cancelar")}
                 </button>
                 <button
                   type="submit"
                   className="btn-comentar"
                   disabled={enviando || !texto.trim()}
                 >
-                  {enviando ? "Enviando..." : "Comentar"}
+                  {enviando ? t("com.enviando") : t("com.comentar")}
                 </button>
               </div>
             )}
@@ -133,7 +136,8 @@ function Comentarios({ videoId }) {
         </form>
       ) : (
         <p className="comentarios-aviso">
-          <Link to="/login">Inicia sesión</Link> para comentar.
+          <Link to="/login">{t("com.login")}</Link>
+          {t("com.paraComentar")}
         </p>
       )}
 
@@ -145,16 +149,20 @@ function Comentarios({ videoId }) {
             <Avatar nombre={c.autor_nombre} />
             <div className="comentario-cuerpo">
               <div className="comentario-cabecera">
-                <strong>{c.autor_nombre || "Usuario"}</strong>
-                <span title={new Date(c.fecha).toLocaleString()}>{hace(c.fecha)}</span>
+                <strong>{c.autor_nombre || t("com.usuario")}</strong>
+                <span title={new Date(c.fecha).toLocaleString(locale)}>
+                  {hace(c.fecha, t, locale)}
+                </span>
               </div>
-              <p>{c.contenido}</p>
+              <p>
+                <Traducir texto={c.contenido} />
+              </p>
             </div>
             {(c.usuario_id === perfil?.id || esAdmin) && (
               <button
                 className="comentario-borrar"
                 onClick={() => borrar(c.id)}
-                title="Eliminar"
+                title={t("com.eliminar")}
               >
                 <Trash2 size={16} />
               </button>

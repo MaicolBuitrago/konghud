@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { obtenerVideo, incrementarVisitas } from "../services/videoService";
-import Calificacion from "../components/Calificacion";
+import MeGusta from "../components/MeGusta";
+import Compartir from "../components/Compartir";
+import Relacionados from "../components/Relacionados";
 import Comentarios from "../components/Comentarios";
+import { useIdioma } from "../context/IdiomaContext";
+import Traducir from "../components/Traducir";
 import "./Reproductor.css";
 import "../components/Secciones.css";
 import "../components/Buscador.css";
@@ -30,15 +34,16 @@ function contarVisita(id) {
   return promesa;
 }
 
-const NOMBRES_SECCION = { videos: "Videos", capturas: "Capturas", logros: "Logros del clan" };
 
 function Reproductor() {
   const { id } = useParams();
+  const { t, tc, locale } = useIdioma();
   const [video, setVideo] = useState(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     let cancelado = false;
+    window.scrollTo({ top: 0 }); // al pasar de un video a otro, vuelve arriba
 
     (async () => {
       // Primero se cuenta la visita y después se lee el video, así el número ya la incluye
@@ -55,8 +60,8 @@ function Reproductor() {
     };
   }, [id]);
 
-  if (cargando) return <p className="player-msg">Cargando...</p>;
-  if (!video) return <p className="player-msg">No encontrado.</p>;
+  if (cargando) return <p className="player-msg">{t("cargando")}</p>;
+  if (!video) return <p className="player-msg">{t("rep.noEncontrado")}</p>;
 
   return (
     <div className="player-page">
@@ -66,21 +71,23 @@ function Reproductor() {
         <video className="player-video" src={video.url_video} controls autoPlay />
       )}
 
-      <h2>{video.titulo}</h2>
+      <h2>
+        <Traducir texto={video.titulo} />
+      </h2>
       <p className="player-meta">
-        <Link to={`/?seccion=${video.seccion}`}>{NOMBRES_SECCION[video.seccion]}</Link>
+        <Link to={`/?seccion=${video.seccion}`}>{t(`seccion.${video.seccion}`)}</Link>
         {video.categorias && (
           <>
             {" · "}
             <Link to={`/?seccion=${video.seccion}&categoria=${video.categorias.slug}`}>
-              {video.categorias.nombre}
+              {tc(video.categorias)}
             </Link>
           </>
         )}
         {" · "}
-        {new Date(video.fecha_publicacion).toLocaleDateString()}
+        {new Date(video.fecha_publicacion).toLocaleDateString(locale)}
         {" · "}
-        {video.visitas ?? 0} {video.visitas === 1 ? "visita" : "visitas"}
+        {t("visitas", { n: video.visitas ?? 0, num: video.visitas ?? 0 })}
       </p>
 
       {video.palabras_clave?.length > 0 && (
@@ -93,9 +100,16 @@ function Reproductor() {
         </div>
       )}
 
-      <Calificacion videoId={video.id} />
+      <div className="acciones-video">
+        <MeGusta videoId={video.id} />
+        <Compartir video={video} />
+      </div>
 
-      <p className="player-desc">{video.descripcion}</p>
+      <p className="player-desc">
+        <Traducir texto={video.descripcion} />
+      </p>
+
+      <Relacionados video={video} />
 
       <Comentarios videoId={video.id} />
     </div>

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useIdioma } from "../context/IdiomaContext";
 
 // Campo de etiquetas: escribe y presiona Enter o coma para agregar cada palabra clave
-function ChipsInput({ value, onChange, max = 10, placeholder = "Escribe y presiona Enter" }) {
+function ChipsInput({ value, onChange, max = 10, placeholder }) {
+  const { t } = useIdioma();
   const [texto, setTexto] = useState("");
 
   const agregar = (crudo) => {
@@ -36,7 +38,7 @@ function ChipsInput({ value, onChange, max = 10, placeholder = "Escribe y presio
       {value.map((p) => (
         <span key={p} className="chips-item">
           #{p}
-          <button type="button" onClick={() => quitar(p)} aria-label={`Quitar ${p}`}>
+          <button type="button" onClick={() => quitar(p)} aria-label={t("chips.quitar", { p })}>
             <X size={12} />
           </button>
         </span>
@@ -48,7 +50,7 @@ function ChipsInput({ value, onChange, max = 10, placeholder = "Escribe y presio
           onChange={alCambiar}
           onKeyDown={alTeclear}
           onBlur={() => agregar(texto)}
-          placeholder={value.length ? "" : placeholder}
+          placeholder={value.length ? "" : placeholder ?? t("chips.placeholder")}
         />
       )}
     </div>
