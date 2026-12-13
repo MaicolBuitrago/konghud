@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Film, Image as ImageIcon, Trophy, Pencil, Trash2, ExternalLink, Eye, Search } from "lucide-react";
+import { Film, Image as ImageIcon, Trophy, Pencil, Trash2, ExternalLink, Eye, Search, Heart, MessageCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import {
   listarVideos,
@@ -8,11 +8,17 @@ import {
   subirVideo,
   eliminarVideo,
   actualizarVideo,
+  generarMiniatura,
+  actualizarMiniatura,
+  quitarMiniatura,
 } from "../services/videoService";
 import DropZone from "../components/DropZone";
 import ChipsInput from "../components/ChipsInput";
 import EditarModal from "../components/EditarModal";
+import MiniaturaCampo from "../components/MiniaturaCampo";
 import { useIdioma } from "../context/IdiomaContext";
+import { rutaVideo } from "../utils/enlaces";
+import { cargarEstadisticas } from "../services/statsService";
 import "./PanelAdmin.css";
 
 const MAX_MB = 50;
@@ -34,7 +40,7 @@ function archivoValido(seccion, archivo) {
 
 function PanelAdmin() {
   const { perfil, esAdmin } = useAuth();
-  const { t, tc } = useIdioma();
+  const { t, tc, locale } = useIdioma();
   const nombreSeccion = (clave) => t(`seccion.${clave}`);
 
   // Datos
@@ -50,6 +56,11 @@ function PanelAdmin() {
   const [categoriaId, setCategoriaId] = useState("");
   const [palabras, setPalabras] = useState([]);
   const [publicando, setPublicando] = useState(false);
+  const [progreso, setProgreso] = useState(0);
+  const [miniaturaArchivo, setMiniaturaArchivo] = useState(null);
+  const [stats, setStats] = useState({ likes: {}, comentarios: {} });
+  const [orden, setOrden] = useState("recientes");
+  const [generando, setGenerando] = useState(null); // { hecho, total } mientras corre
 
   // Lista
   const [filtroSeccion, setFiltroSeccion] = useState("");
@@ -65,12 +76,18 @@ function PanelAdmin() {
     const { data } = await listarVideos(esAdmin ? {} : { usuarioId: perfil?.id });
     setItems(data || []);
     setCargando(false);
+    cargarEstadisticas().then(setStats);
   }, [esAdmin, perfil?.id]);
 
   useEffect(() => {
     cargar();
     listarCategorias().then(({ data }) => setCategorias(data || []));
   }, [cargar]);
+
+  // La miniatura propia solo aplica a videos: si se quita el video, se quita también
+  useEffect(() => {
+    if (!archivo || !archivo.type.startsWith("video/")) setMiniaturaArchivo(null);
+  }, [archivo]);
 
   // El aviso desaparece solo
   useEffect(() => {
@@ -113,12 +130,16 @@ function PanelAdmin() {
       seccion,
       palabrasClave: palabras,
       usuarioId: perfil.id,
+      onProgreso: setProgreso,
+      miniaturaArchivo,
     });
     setPublicando(false);
+    setProgreso(0);
 
     if (error) return setAviso({ tipo: "error", texto: error.message });
 
     setArchivo(null);
+    setMiniaturaArchivo(null);
     setTitulo("");
     setDescripcion("");
     setCategoriaId("");
@@ -135,9 +156,51 @@ function PanelAdmin() {
     cargar();
   };
 
-  const guardarEdicion = async (datos) => {
+  // Videos publicados antes de que existieran las miniaturas
+  const sinMiniatura = useMemo(
+    () => items.filter((v) => v.tipo !== "imagen" && !v.miniatura),
+    [items]
+  );
+
+  const generarFaltantes = async () => {
+    const lista = [...sinMiniatura];
+    let ok = 0;
+    let fallos = 0;
+    setGenerando({ hecho: 0, total: lista.length });
+
+    // Uno por uno, para no saturar al navegador ni a la conexión
+    for (const v of lista) {
+      const { error } = await generarMiniatura(v);
+      if (error) fallos += 1;
+      else ok += 1;
+      setGenerando({ hecho: ok + fallos, total: lista.length });
+    }
+
+    setGenerando(null);
+    await cargar();
+    setAviso({
+      tipo: fallos ? "error" : "ok",
+      texto: t("panel.miniaturasListas", { ok, fallos }),
+    });
+  };
+
+  const guardarEdicion = async ({ miniaturaArchivo: nueva, quitarMiniatura: quitar, ...datos }) => {
     const { error } = await actualizarVideo(editando.id, datos);
     if (error) return { error };
+
+    if (nueva) {
+      const res = await actualizarMiniatura(editando, nueva);
+      if (res.error) {
+        cargar();
+        return { error: res.error };
+      }
+    } else if (quitar) {
+      const res = await quitarMiniatura(editando);
+      if (res.error) {
+        cargar();
+        return { error: res.error };
+      }
+    }
     setEditando(null);
     setAviso({ tipo: "ok", texto: t("panel.guardado") });
     cargar();
@@ -154,13 +217,34 @@ function PanelAdmin() {
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return items.filter((v) => {
+    const lista = items.filter((v) => {
       if (filtroSeccion && v.seccion !== filtroSeccion) return false;
       if (!q) return true;
       const texto = `${v.titulo} ${v.descripcion || ""} ${(v.palabras_clave || []).join(" ")}`.toLowerCase();
       return texto.includes(q);
     });
-  }, [items, filtroSeccion, busqueda]);
+
+    const valor = {
+      masVistos: (v) => v.visitas || 0,
+      masGustados: (v) => stats.likes[v.id] || 0,
+      masComentados: (v) => stats.comentarios[v.id] || 0,
+    }[orden];
+    if (valor) lista.sort((x, y) => valor(y) - valor(x));
+    return lista;
+  }, [items, filtroSeccion, busqueda, orden, stats]);
+
+  // Totales de lo que gestiona esta persona (el admin ve todo; un creador, lo suyo)
+  const totales = useMemo(
+    () => ({
+      publicaciones: items.length,
+      visitas: items.reduce((suma, v) => suma + (v.visitas || 0), 0),
+      likes: items.reduce((suma, v) => suma + (stats.likes[v.id] || 0), 0),
+      comentarios: items.reduce((suma, v) => suma + (stats.comentarios[v.id] || 0), 0),
+    }),
+    [items, stats]
+  );
+
+  const num = (n) => Number(n || 0).toLocaleString(locale);
 
   return (
     <div className="panel-page">
@@ -170,6 +254,29 @@ function PanelAdmin() {
       </header>
 
       {aviso && <div className={`panel-aviso ${aviso.tipo}`}>{aviso.texto}</div>}
+
+      <div className="stats-resumen">
+        <div className="panel-card stat-card">
+          <Film size={18} />
+          <strong>{num(totales.publicaciones)}</strong>
+          <span>{t("stats.publicaciones")}</span>
+        </div>
+        <div className="panel-card stat-card">
+          <Eye size={18} />
+          <strong>{num(totales.visitas)}</strong>
+          <span>{t("stats.visitas")}</span>
+        </div>
+        <div className="panel-card stat-card">
+          <Heart size={18} />
+          <strong>{num(totales.likes)}</strong>
+          <span>{t("stats.meGusta")}</span>
+        </div>
+        <div className="panel-card stat-card">
+          <MessageCircle size={18} />
+          <strong>{num(totales.comentarios)}</strong>
+          <span>{t("stats.comentarios")}</span>
+        </div>
+      </div>
 
       <div className="panel-grid">
         {/* ---------- IZQUIERDA: publicar ---------- */}
@@ -200,6 +307,14 @@ function PanelAdmin() {
             maxMb={MAX_MB}
             onSelect={elegirArchivo}
           />
+
+          {archivo?.type.startsWith("video/") && (
+            <MiniaturaCampo
+              archivo={miniaturaArchivo}
+              onSelect={setMiniaturaArchivo}
+              onError={(texto) => setAviso({ tipo: "error", texto })}
+            />
+          )}
 
           <label className="campo">
             <span>{t("panel.campoTitulo")}</span>
@@ -240,8 +355,14 @@ function PanelAdmin() {
           </div>
 
           <button type="submit" className="btn-primario" disabled={publicando}>
-            {publicando ? t("panel.subiendo") : t("panel.btnPublicar")}
+            {publicando ? `${t("panel.subiendo")} ${progreso}%` : t("panel.btnPublicar")}
           </button>
+
+          {publicando && (
+            <div className="subida-progreso" role="progressbar" aria-valuenow={progreso} aria-valuemin={0} aria-valuemax={100}>
+              <span style={{ width: `${progreso}%` }} />
+            </div>
+          )}
         </form>
 
         {/* ---------- DERECHA: lista ---------- */}
@@ -256,6 +377,23 @@ function PanelAdmin() {
                 placeholder={t("panel.filtrar")}
               />
             </div>
+          </div>
+
+          <div className="miniaturas-barra">
+            {sinMiniatura.length > 0 || generando ? (
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={generarFaltantes}
+                disabled={!!generando}
+              >
+                {generando
+                  ? t("panel.generandoMiniaturas", { hecho: generando.hecho, total: generando.total })
+                  : t("panel.generarMiniaturas", { n: sinMiniatura.length })}
+              </button>
+            ) : (
+              <small>{t("panel.miniaturasAlDia")}</small>
+            )}
           </div>
 
           <div className="lista-filtros">
@@ -276,6 +414,16 @@ function PanelAdmin() {
             ))}
           </div>
 
+          <label className="lista-orden">
+            {t("stats.orden")}
+            <select value={orden} onChange={(e) => setOrden(e.target.value)}>
+              <option value="recientes">{t("stats.recientes")}</option>
+              <option value="masVistos">{t("stats.masVistos")}</option>
+              <option value="masGustados">{t("stats.masGustados")}</option>
+              <option value="masComentados">{t("stats.masComentados")}</option>
+            </select>
+          </label>
+
           {cargando && <p className="lista-vacia">{t("cargando")}</p>}
           {!cargando && visibles.length === 0 && (
             <p className="lista-vacia">{t("panel.vacia")}</p>
@@ -287,6 +435,8 @@ function PanelAdmin() {
                 <div className="item-media">
                   {v.tipo === "imagen" ? (
                     <img src={v.url_video} alt={v.titulo} loading="lazy" />
+                  ) : v.miniatura ? (
+                    <img src={v.miniatura} alt={v.titulo} loading="lazy" />
                   ) : (
                     <video src={`${v.url_video}#t=0.5`} preload="metadata" muted />
                   )}
@@ -297,8 +447,14 @@ function PanelAdmin() {
                   <div className="item-meta">
                     <span className="insignia">{nombreSeccion(v.seccion)}</span>
                     {v.categorias && <span className="insignia etiqueta">{tc(v.categorias)}</span>}
-                    <span className="item-visitas">
-                      <Eye size={12} /> {v.visitas ?? 0}
+                    <span className="item-visitas" title={t("stats.visitas")}>
+                      <Eye size={12} /> {num(v.visitas)}
+                    </span>
+                    <span className="item-visitas" title={t("stats.meGusta")}>
+                      <Heart size={12} /> {num(stats.likes[v.id])}
+                    </span>
+                    <span className="item-visitas" title={t("stats.comentarios")}>
+                      <MessageCircle size={12} /> {num(stats.comentarios[v.id])}
                     </span>
                   </div>
                   {v.descripcion && <p>{v.descripcion}</p>}
@@ -312,7 +468,7 @@ function PanelAdmin() {
                 </div>
 
                 <div className="item-acciones">
-                  <Link to={`/video/${v.id}`} className="icono-btn" title={t("panel.ver")}>
+                  <Link to={rutaVideo(v)} className="icono-btn" title={t("panel.ver")}>
                     <ExternalLink size={16} />
                   </Link>
                   <button className="icono-btn" title={t("panel.editar")} onClick={() => setEditando(v)}>

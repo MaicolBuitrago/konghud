@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Share2, Check, MessageCircle } from "lucide-react";
 import { useIdioma } from "../context/IdiomaContext";
+import { urlVideo } from "../utils/enlaces";
 
 const esMovil = () =>
   typeof navigator !== "undefined" &&
@@ -12,7 +13,7 @@ function Compartir({ video }) {
   const { t } = useIdioma();
   const [copiado, setCopiado] = useState(false);
 
-  const enlace = `${window.location.origin}/video/${video.id}`;
+  const enlace = urlVideo(video);
 
   const copiar = async () => {
     try {

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Heart, Eye } from "lucide-react";
 import { useIdioma } from "../context/IdiomaContext";
 import Traducir from "./Traducir";
+import { rutaVideo } from "../utils/enlaces";
 
 const formatearVisitas = (n = 0) =>
   n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "")} mil` : String(n);
@@ -10,10 +11,15 @@ function VideoCard({ video: v, likes = 0 }) {
   const { t, tc } = useIdioma();
   return (
     <article className="video-card">
-      <Link to={`/video/${v.id}`} className="video-card-enlace">
+      <Link to={rutaVideo(v)} className="video-card-enlace">
         <div className="video-thumbnail">
           {v.tipo === "imagen" ? (
             <img src={v.url_video} alt={v.titulo} loading="lazy" />
+          ) : v.miniatura ? (
+            <>
+              <img src={v.miniatura} alt={v.titulo} loading="lazy" />
+              <span>▶</span>
+            </>
           ) : (
             <>
               <video src={`${v.url_video}#t=0.5`} preload="metadata" muted />

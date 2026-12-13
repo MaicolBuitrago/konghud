@@ -616,3 +616,135 @@
     flex-direction: row;
   }
 }
+
+.subida-progreso {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: var(--input-bg);
+}
+
+.subida-progreso span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--text-color);
+  transition: width 0.2s ease;
+}
+
+
+.miniaturas-barra {
+  margin-bottom: 12px;
+}
+
+.miniaturas-barra .btn-secundario {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.miniaturas-barra .btn-secundario:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.miniaturas-barra small {
+  color: var(--secondary-text);
+}
+
+
+/* Miniatura propia (publicar y editar) */
+.mini-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mini-vista {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px dashed var(--border-color);
+  background-color: var(--input-bg);
+  text-align: center;
+  color: var(--secondary-text);
+}
+
+.mini-vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mini-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mini-botones .btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+
+/* Estadísticas */
+.stats-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.stat-card svg {
+  color: var(--secondary-text);
+}
+
+.stat-card strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.stat-card span {
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+
+.lista-orden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+
+.lista-orden select {
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--input-bg);
+  color: var(--text-color);
+  font-size: 13px;
+}
+
+@media (max-width: 800px) {
+  .stats-resumen {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

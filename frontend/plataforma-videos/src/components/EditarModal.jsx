@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import ChipsInput from "./ChipsInput";
+import MiniaturaCampo from "./MiniaturaCampo";
 import { useIdioma } from "../context/IdiomaContext";
 
 function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
@@ -9,6 +10,8 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
   const [descripcion, setDescripcion] = useState(video.descripcion || "");
   const [categoriaId, setCategoriaId] = useState(video.categoria_id ? String(video.categoria_id) : "");
   const [palabras, setPalabras] = useState(video.palabras_clave || []);
+  const [miniaturaNueva, setMiniaturaNueva] = useState(null);
+  const [quitarMiniatura, setQuitarMiniatura] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,6 +33,8 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
       descripcion: descripcion.trim(),
       categoriaId,
       palabrasClave: palabras,
+      miniaturaArchivo: miniaturaNueva,
+      quitarMiniatura: quitarMiniatura && !miniaturaNueva,
     });
     setGuardando(false);
     if (res?.error) setError(res.error.message);
@@ -74,6 +79,20 @@ function EditarModal({ video, categorias, nombreSeccion, onClose, onGuardar }) {
           <span>{t("panel.palabras")}</span>
           <ChipsInput value={palabras} onChange={setPalabras} />
         </div>
+
+        {video.tipo !== "imagen" && (
+          <MiniaturaCampo
+            archivo={miniaturaNueva}
+            actual={video.miniatura}
+            onSelect={(f) => {
+              setMiniaturaNueva(f);
+              if (f) setQuitarMiniatura(false); // si elige una nueva, ya no hay nada que quitar
+            }}
+            quitada={quitarMiniatura}
+            onQuitar={setQuitarMiniatura}
+            onError={setError}
+          />
+        )}
 
         {error && <p className="panel-error">{error}</p>}
 

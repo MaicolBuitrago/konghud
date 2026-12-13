@@ -19,6 +19,7 @@ import {
 } from "../services/meGustaService";
 import { useIdioma } from "../context/IdiomaContext";
 import Traducir from "../components/Traducir";
+import { rutaVideo, urlVideo } from "../utils/enlaces";
 import "./Shorts.css";
 
 const esMovil = () =>
@@ -89,7 +90,7 @@ function CompartirShort({ video }) {
   const [copiado, setCopiado] = useState(false);
 
   const compartir = async () => {
-    const enlace = `${window.location.origin}/video/${video.id}`;
+    const enlace = urlVideo(video);
     if (esMovil()) {
       try {
         await navigator.share({ title: video.titulo, url: enlace });
@@ -171,6 +172,7 @@ function ShortSlide({ video, indice, esActivo, cerca, silenciado, alSilenciar })
             <video
               ref={ref}
               src={video.url_video}
+              poster={video.miniatura || undefined}
               loop
               playsInline
               muted={silenciado}
@@ -211,7 +213,7 @@ function ShortSlide({ video, indice, esActivo, cerca, silenciado, alSilenciar })
                   <Traducir texto={video.descripcion} />
                 </p>
               )}
-              <Link to={`/video/${video.id}`} className="short-completo">
+              <Link to={rutaVideo(video)} className="short-completo">
                 {t("shorts.verCompleto")} · {t("visitas", { n: video.visitas ?? 0, num: formatear(video.visitas) })}
               </Link>
             </div>

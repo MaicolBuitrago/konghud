@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { obtenerVideo, incrementarVisitas } from "../services/videoService";
 import MeGusta from "../components/MeGusta";
 import Compartir from "../components/Compartir";
@@ -7,6 +7,7 @@ import Relacionados from "../components/Relacionados";
 import Comentarios from "../components/Comentarios";
 import { useIdioma } from "../context/IdiomaContext";
 import Traducir from "../components/Traducir";
+import { rutaVideo, idDeParametro } from "../utils/enlaces";
 import "./Reproductor.css";
 import "../components/Secciones.css";
 import "../components/Buscador.css";
@@ -36,7 +37,9 @@ function contarVisita(id) {
 
 
 function Reproductor() {
-  const { id } = useParams();
+  const { id: parametro } = useParams();
+  const id = idDeParametro(parametro);
+  const navigate = useNavigate();
   const { t, tc, locale } = useIdioma();
   const [video, setVideo] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -45,6 +48,12 @@ function Reproductor() {
     let cancelado = false;
     window.scrollTo({ top: 0 }); // al pasar de un video a otro, vuelve arriba
 
+    if (Number.isNaN(id)) {
+      setVideo(null);
+      setCargando(false);
+      return;
+    }
+
     (async () => {
       // Primero se cuenta la visita y después se lee el video, así el número ya la incluye
       await contarVisita(id);
@@ -52,6 +61,10 @@ function Reproductor() {
       if (!cancelado) {
         setVideo(data);
         setCargando(false);
+        // Deja siempre el enlace bonito (/video/12-titulo), también si llegaron por /video/12 o con un título viejo
+        if (data && parametro !== rutaVideo(data).replace("/video/", "")) {
+          navigate(rutaVideo(data), { replace: true });
+        }
       }
     })();
 
@@ -59,6 +72,16 @@ function Reproductor() {
       cancelado = true;
     };
   }, [id]);
+
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    if (!video) return;
+    const antes = document.title;
+    document.title = `${video.titulo} | KongHud`;
+    return () => {
+      document.title = antes;
+    };
+  }, [video]);
 
   if (cargando) return <p className="player-msg">{t("cargando")}</p>;
   if (!video) return <p className="player-msg">{t("rep.noEncontrado")}</p>;
@@ -68,7 +91,13 @@ function Reproductor() {
       {video.tipo === "imagen" ? (
         <img className="player-imagen" src={video.url_video} alt={video.titulo} />
       ) : (
-        <video className="player-video" src={video.url_video} controls autoPlay />
+        <video
+          className="player-video"
+          src={video.url_video}
+          poster={video.miniatura || undefined}
+          controls
+          autoPlay
+        />
       )}
 
       <h2>
